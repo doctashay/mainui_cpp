@@ -45,13 +45,10 @@ bool CBitmapFont::Create(const char *name, int tall, int weight, int blur, float
 	m_iAscent = 0;
 	m_iMaxCharWidth = 0;
 #ifndef MAINUI_FORCE_CONSOLE_BITMAP_FONT
-	if( tall > UI_CONSOLE_CHAR_HEIGHT * uiStatic.scaleY )
-	{
-		hImage = EngFuncs::PIC_Load( "#XASH_SYSTEMFONT_001.bmp", menufont_bmp, sizeof( menufont_bmp ), 0 );
-		iImageWidth = EngFuncs::PIC_Width( hImage );
-		iImageHeight = EngFuncs::PIC_Height( hImage );
-	}
-	else
+	hImage = EngFuncs::PIC_Load( "#XASH_SYSTEMFONT_001.bmp", menufont_bmp, sizeof( menufont_bmp ), 0 );
+	iImageWidth = EngFuncs::PIC_Width( hImage );
+	iImageHeight = EngFuncs::PIC_Height( hImage );
+	if( !hImage )
 #endif
 		m_iHeight = m_iTall = MAINUI_CONSOLE_FONT_HEIGHT;
 	int a, c;
@@ -136,10 +133,16 @@ int CBitmapFont::DrawCharacter(int ch, Point pt, int charH, const unsigned int c
 		rc.bottom = rc.top + h * size;
 		rc.right  = rc.left + w * size;
 
+	#if XASH_BIG_ENDIAN
+		// On PPC, use engine glyph API directly to avoid menu-side texture
+		// modulation issues that can make the base text layer disappear.
+		EngFuncs::DrawCharacter( pt.x, pt.y, charH / 2, charH, ch, color, hImage );
+	#else
 		if( forceAdditive )
 			EngFuncs::PIC_DrawAdditive( pt.x, pt.y, charH/2, charH, &rc );
 		else
 			EngFuncs::PIC_DrawTrans( pt.x, pt.y, charH/2, charH, &rc );
+	#endif
 
 		return charH/2-1;
 

@@ -256,6 +256,32 @@ void CMenuPicButton::Draw( )
 
 	int a = (512 - (uiStatic.realTime - m_iLastFocusTime)) >> 1;
 
+#if XASH_BIG_ENDIAN
+	{
+		const uint textFlags = ETF_NOSIZELIMIT | ETF_FORCECOL;
+		unsigned int textColor = colorBase;
+		Point pos = m_scPos;
+
+		if( iFlags & QMF_GRAYED )
+			textColor = uiColorDkGrey;
+		else if( this == m_pParent->ItemAtCursor() )
+		{
+			if( eFocusAnimation == QM_HIGHLIGHTIFFOCUS )
+				textColor = colorFocus;
+			else if( eFocusAnimation == QM_PULSEIFFOCUS )
+				textColor = InterpColor( colorBase, colorFocus, 0.5f + 0.5f * sin((float)uiStatic.realTime / UI_PULSE_DIVISOR ));
+		}
+
+		// Keep the menu-button positioning while drawing through the regular
+		// menu font handle instead of the coarse console font or broken blur fonts.
+		pos.x += 7 * uiStatic.scaleX;
+		pos.y -= uiStatic.scaleY;
+		UI_DrawString( font, pos, m_scSize, szName, textColor, m_scChSize, eTextAlignment, textFlags );
+		iOldState = state;
+		return;
+	}
+#endif
+
 	if( hPic && !uiStatic.renderPicbuttonText )
 	{
 		int r, g, b;

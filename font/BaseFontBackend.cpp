@@ -206,7 +206,10 @@ void CBaseFont::UploadGlyphsForRanges(charRange_t *range, int rangeSize)
 		}
 	}
 
-	HIMAGE hImage = EngFuncs::PIC_Load( m_szTextureName, bmp.GetBitmap(), bmp.GetBitmapHdr()->fileSize, 0 );
+	uint bmpSize = bmp.GetBitmapHdr()->fileSize;
+	bmp.Byteswap();
+	HIMAGE hImage = EngFuncs::PIC_Load( m_szTextureName, bmp.GetBitmap(), bmpSize, 0 );
+	bmp.Byteswap();
 
 	SaveToCache( m_szTextureName, range, rangeSize, &bmp );
 
@@ -599,6 +602,9 @@ bool CBaseFont::ReadFromCache( const char *filename, charRange_t *range, size_t 
 		charsCount += range[i].Length();
 
 	hdr = reinterpret_cast<cached_font_t *>( data );
+	LittleLongSW( hdr->ident );
+	LittleLongSW( hdr->version );
+	LittleLongSW( hdr->charsCount );
 
 	if( size < sizeof( cached_font_t ) )
 	{
@@ -650,7 +656,7 @@ bool CBaseFont::ReadFromCache( const char *filename, charRange_t *range, size_t 
 		return false;
 	}
 
-	if( size != sizeof( cached_font_t ) + hdr->charsCount * sizeof( char_data_t ) + bmp->fileSize )
+	if( size != sizeof( cached_font_t ) + hdr->charsCount * sizeof( char_data_t ) + LittleLong(bmp->fileSize) )
 	{
 		Con_Printf( "Font cache file is too short or too long (3rd check)\n" );
 		EngFuncs::COM_FreeFile( data );
@@ -658,7 +664,7 @@ bool CBaseFont::ReadFromCache( const char *filename, charRange_t *range, size_t 
 		return false;
 	}
 
-	HIMAGE hImage = EngFuncs::PIC_Load( filename, (const byte*)bmp, bmp->fileSize, 0 );
+	HIMAGE hImage = EngFuncs::PIC_Load( filename, (const byte*)bmp, LittleLong(bmp->fileSize), 0 );
 
 	if( !hImage )
 	{
@@ -676,6 +682,15 @@ bool CBaseFont::ReadFromCache( const char *filename, charRange_t *range, size_t 
 
 		for( j = 0; j < charsCount; j++ )
 		{
+			LittleLongSW( ch->ch );
+			LittleLongSW( ch->a );
+			LittleLongSW( ch->b );
+			LittleLongSW( ch->c );
+			LittleLongSW( ch->left );
+			LittleLongSW( ch->right );
+			LittleLongSW( ch->top );
+			LittleLongSW( ch->bottom );
+
 			if( ch->ch != range[i].Character( j ))
 			{
 				Con_Printf( "Font cache file has different character set. Expected %d, got %d", range[i].Character( j ), ch->ch );
@@ -718,6 +733,7 @@ void CBaseFont::SaveToCache( const char *filename, charRange_t *range, size_t ra
 	uint32_t charsCount = 0;
 	byte *data, *buf_p;
 	size_t size = 0, bmpSize = bmp->GetBitmapHdr()->fileSize;
+	bmp_t *hdr;
 
 	// skip special symbol used for engine
 	if( filename[0] == '#' )
@@ -732,9 +748,9 @@ void CBaseFont::SaveToCache( const char *filename, charRange_t *range, size_t ra
 
 	buf_p = data = new byte[size];
 
-	((cached_font_t *)buf_p)->ident = CACHED_FONT_IDENT;
-	((cached_font_t *)buf_p)->version = CACHED_FONT_VERSION;
-	((cached_font_t *)buf_p)->charsCount = charsCount;
+	((cached_font_t *)buf_p)->ident = LittleLong( CACHED_FONT_IDENT );
+	((cached_font_t *)buf_p)->version = LittleLong( CACHED_FONT_VERSION );
+	((cached_font_t *)buf_p)->charsCount = LittleLong( charsCount );
 
 	buf_p += sizeof( cached_font_t );
 
@@ -749,23 +765,43 @@ void CBaseFont::SaveToCache( const char *filename, charRange_t *range, size_t ra
 
 			ch.ch = range[i].Character( j );
 			GetCharABCWidths( ch.ch, ch.a, ch.b, ch.c );
+			LittleLongSW( ch.a );
+			LittleLongSW( ch.b );
+			LittleLongSW( ch.c );
 
 			glyph_t glyph( ch.ch );
 			int idx = m_glyphs.Find( glyph );
 
 			glyph = m_glyphs[idx];
 
-			ch.left   = glyph.rect.left;
-			ch.right  = glyph.rect.right;
-			ch.bottom = glyph.rect.bottom;
-			ch.top    = glyph.rect.top;
+			ch.left   = LittleLong(glyph.rect.left);
+			ch.right  = LittleLong(glyph.rect.right);
+			ch.bottom = LittleLong(glyph.rect.bottom);
+			ch.top    = LittleLong(glyph.rect.top);
+			LittleLongSW( ch.ch );
 
 			memcpy( buf_p, &ch, sizeof( ch ));
 			buf_p += sizeof( ch );
 		}
 	}
 
+	hdr = (bmp_t *)buf_p;
 	memcpy( buf_p, bmp->GetBitmapHdr(), bmpSize );
+
+	LittleLongSW(hdr->fileSize);
+	LittleLongSW(hdr->reserved0);
+	LittleLongSW(hdr->bitmapDataOffset);
+	LittleLongSW(hdr->bitmapHeaderSize);
+	LittleLongSW(hdr->width);
+	LittleLongSW(hdr->height);
+	LittleShortSW(hdr->planes);
+	LittleShortSW(hdr->bitsPerPixel);
+	LittleLongSW(hdr->compression);
+	LittleLongSW(hdr->bitmapDataSize);
+	LittleLongSW(hdr->hRes);
+	LittleLongSW(hdr->vRes);
+	LittleLongSW(hdr->colors);
+	LittleLongSW(hdr->importantColors);
 
 	if( buf_p + bmpSize - data != size )
 		Host_Error( "%s: %i: buf_p + bmpSize - data != size", __FILE__, __LINE__ );

@@ -128,26 +128,50 @@ void CFreeTypeFont::GetCharRGBA(int ch, Point pt, Size sz, unsigned char *rgba, 
 
 	for( int j = ystart; j < yend; j++, dst += 4 * sz.w, buf += bitmap_pitch )
 	{
-		uint32_t *xdst = (uint32_t*)(dst + 4 * ( m_iBlur + m_iOutlineSize ));
-		for( int i = xstart; i < xend; i++, xdst++ )
+		uint8_t *xdst = dst + 4 * ( m_iBlur + m_iOutlineSize ) + xstart * 4;
+		for( int i = xstart; i < xend; i++, xdst += 4 )
 		{
-			*xdst = 0; // initialize with black and null alpha
+			// initialize with black and null alpha
+			xdst[0] = 0x00;
+			xdst[1] = 0x00;
+			xdst[2] = 0x00;
+			xdst[3] = 0x00;
 			if( slot->bitmap.pixel_mode == FT_PIXEL_MODE_MONO )
 			{
 				if( buf[i >> 3] & ( 0x80 >> ( i & 7 )))
-					*xdst = PackRGBA( 0xFF, 0xFF, 0xFF, 0xFF );
+				{
+					xdst[0] = 0xFF;
+					xdst[1] = 0xFF;
+					xdst[2] = 0xFF;
+					xdst[3] = 0xFF;
+				}
 			}
 			else if( slot->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY )
 			{
 				if( buf[i] > 0 ) // paint white and alpha
-					*xdst = PackRGBA( 0xFF, 0xFF, 0xFF, buf[i] );
+				{
+					xdst[0] = 0xFF;
+					xdst[1] = 0xFF;
+					xdst[2] = 0xFF;
+					xdst[3] = buf[i];
+				}
 			}
 			else
 			{
 				if(( i & 1 ) ^ ( j & 1 )) // small emo texture for unsupported modes
-					*xdst = PackRGBA( 0xFF, 0x00, 0xFF, 0xFF );
+				{
+					xdst[0] = 0xFF;
+					xdst[1] = 0x00;
+					xdst[2] = 0xFF;
+					xdst[3] = 0xFF;
+				}
 				else
-					*xdst = PackRGBA( 0x00, 0x00, 0x00, 0xFF );
+				{
+					xdst[0] = 0x00;
+					xdst[1] = 0x00;
+					xdst[2] = 0x00;
+					xdst[3] = 0xFF;
+				}
 			}
 		}
 	}

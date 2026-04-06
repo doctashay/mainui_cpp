@@ -138,18 +138,23 @@ void CStbFont::GetCharRGBA(int ch, Point pt, Size sz, unsigned char *rgba, Size 
 	// iterate through copying the generated dib into the texture
 	for (int j = ystart; j < yend; j++, dst += 4 * sz.w, buf += bm_width )
 	{
-		unsigned int *xdst = (unsigned int*)(dst + 4 * ( m_iBlur + m_iOutlineSize ));
-		for (int i = xstart; i < xend; i++, xdst++)
+		byte *xdst = dst + 4 * ( m_iBlur + m_iOutlineSize ) + xstart * 4;
+		for (int i = xstart; i < xend; i++, xdst += 4)
 		{
 			if( buf[i] > 0 )
 			{
-				// paint white and alpha
-				*xdst = PackRGBA( 0xFF, 0xFF, 0xFF, buf[i] );
+				// Write RGBA bytes explicitly to avoid endian-dependent uint packing.
+				xdst[0] = 0xFF;
+				xdst[1] = 0xFF;
+				xdst[2] = 0xFF;
+				xdst[3] = buf[i];
 			}
 			else
 			{
-				// paint black and null alpha
-				*xdst = 0;
+				xdst[0] = 0x00;
+				xdst[1] = 0x00;
+				xdst[2] = 0x00;
+				xdst[3] = 0x00;
 			}
 		}
 	}
