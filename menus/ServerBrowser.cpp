@@ -1278,6 +1278,7 @@ void CMenuServerBrowser::Show()
 	if( m_bLanOnly )
 	{
 		banner.SetPicture( ART_BANNER_LAN );
+		createGame->SetNameAndStatus( L( "Offline" ), L( "Start an offline game and apply your bot settings" ) );
 		favorite->Hide();
 		addServer->Hide();
 		tabSwitch.Hide();
@@ -1285,6 +1286,7 @@ void CMenuServerBrowser::Show()
 	else
 	{
 		banner.SetPicture( ART_BANNER_INET );
+		createGame->SetNameAndStatus( L( "GameUI_GameMenu_CreateServer" ), nullptr );
 		favorite->Show();
 		addServer->Show();
 		tabSwitch.Show();
@@ -1331,7 +1333,13 @@ void CMenuServerBrowser::Hide()
 void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
 {
 #ifndef XASH_ALL_SERVERS
-	if( stricmp( gMenu.m_gameinfo.gamefolder, Info_ValueForKey( info, "gamedir" )) != 0 )
+	const char *gamedir = Info_ValueForKey( info, "gamedir" );
+	const bool isGoldSrc = !strcmp( Info_ValueForKey( info, "gs" ), "1" );
+
+	// The master query already asks for this game folder. Be lenient here so
+	// community GoldSrc/Xash servers with inconsistent gamedir reporting still
+	// show up instead of being silently dropped by the UI.
+	if( gamedir[0] != '\0' && stricmp( gMenu.m_gameinfo.gamefolder, gamedir ) != 0 && !isGoldSrc )
 		return;
 #endif
 
