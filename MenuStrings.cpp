@@ -319,6 +319,7 @@ static void Localize_AddToDictionary( const char *name, const char *lang )
 	char *pfile, *afile = nullptr, *pFileBuf;
 	int i = 0, buflen, charlen;
 	bool isUtf16 = false;
+	const byte *fileBytes;
 
 	snprintf( filename, sizeof( filename ), "resource/%s_%s.txt", name, lang );
 
@@ -330,9 +331,11 @@ static void Localize_AddToDictionary( const char *name, const char *lang )
 		return;
 	}
 
-	if( pFileBuf[0] == '\xFF' && pFileBuf[1] == '\xFE' )
+	fileBytes = reinterpret_cast<const byte *>( pFileBuf );
+
+	if( buflen >= 2 && fileBytes[0] == 0xFF && fileBytes[1] == 0xFE )
 	{
-		if( buflen > 3 && !pFileBuf[2] && !pFileBuf[3] )
+		if( buflen > 3 && !fileBytes[2] && !fileBytes[3] )
 		{
 			Con_Printf( "Localize_AddToDict( %s ): couldn't parse file. UTF-32 little endian isn't supported\n", filename );
 			goto error;
@@ -345,9 +348,9 @@ static void Localize_AddToDictionary( const char *name, const char *lang )
 		ByteSwapUTF16File( (uint16_t *)pFileBuf, charlen );
 #endif
 	}
-	else if( pFileBuf[0] == '\xFE' && pFileBuf[1] == '\xFF' )
+	else if( buflen >= 2 && fileBytes[0] == 0xFE && fileBytes[1] == 0xFF )
 	{
-		if( buflen > 3 && !pFileBuf[2] && !pFileBuf[3] )
+		if( buflen > 3 && !fileBytes[2] && !fileBytes[3] )
 		{
 			Con_Printf( "Localize_AddToDict( %s ): couldn't parse file. UTF-32 big endian isn't supported\n", filename );
 			goto error;
@@ -376,7 +379,7 @@ static void Localize_AddToDictionary( const char *name, const char *lang )
 		afile = pFileBuf;
 
 		// strip UTF-8 BOM
-		if( afile[0] == '\xEF' && afile[1] == '\xBB' && afile[2] == '\xBF')
+		if( buflen >= 3 && fileBytes[0] == 0xEF && fileBytes[1] == 0xBB && fileBytes[2] == 0xBF )
 			afile += 3;
 	}
 
