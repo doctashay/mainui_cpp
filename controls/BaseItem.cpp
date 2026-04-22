@@ -275,15 +275,18 @@ bool CMenuBaseItem::KeyValueData(const char *key, const char *data)
 	}
 	else if( !strcmp( key, "labelText" ) )
 	{
-		/*if( *data == '#')
+		if( *data == '#' )
 		{
-			szName = Localize( data + 1 );
+			szName = L( data + 1 );
 			if( szName == data + 1 ) // not localized
 			{
 				m_bAllocName = true;
 			}
 		}
-		else*/ m_bAllocName = true;
+		else
+		{
+			m_bAllocName = true;
+		}
 
 		if( m_bAllocName )
 		{
