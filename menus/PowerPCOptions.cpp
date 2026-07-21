@@ -30,22 +30,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #define ART_BANNER "gfx/shell/head_video"
 
-static const char *g_RenderScaleNames[] =
-{
-	L( "100% (Native)" ),
-	L( "75%" ),
-	L( "67%" ),
-	L( "50%" ),
-};
-
-static const float g_RenderScaleValues[] =
-{
-	1.0f,
-	4.0f / 3.0f,
-	1.5f,
-	2.0f,
-};
-
 static const char *g_MSAANames[] =
 {
 	L( "Off" ),
@@ -94,12 +78,9 @@ private:
 	void Restore();
 	void RestoreAndHide();
 
-	void GetRenderScale();
-	void WriteRenderScale();
 	void GetMSAA();
 	void WriteMSAA();
 
-	CMenuSpinControl renderScale;
 	CMenuSpinControl msaa;
 	CMenuCheckBox highResolutionAssets;
 	CMenuCheckBox framePacing;
@@ -119,16 +100,6 @@ bool CMenuPowerPCOptions::KeyDown( int key )
 	return CMenuFramework::KeyDown( key );
 }
 
-void CMenuPowerPCOptions::GetRenderScale()
-{
-	renderScale.SetOriginalValue( FindNearestValueIndex( EngFuncs::GetCvarFloat( "vid_scale" ), g_RenderScaleValues, V_ARRAYSIZE( g_RenderScaleValues )) );
-}
-
-void CMenuPowerPCOptions::WriteRenderScale()
-{
-	EngFuncs::CvarSetValue( "vid_scale", g_RenderScaleValues[(int)renderScale.GetCurrentValue()] );
-}
-
 void CMenuPowerPCOptions::GetMSAA()
 {
 	msaa.SetOriginalValue( FindNearestValueIndex( EngFuncs::GetCvarFloat( "gl_msaa_samples" ), g_MSAAValues, V_ARRAYSIZE( g_MSAAValues )) );
@@ -144,7 +115,6 @@ void CMenuPowerPCOptions::WriteMSAA()
 
 void CMenuPowerPCOptions::Restore()
 {
-	renderScale.DiscardChanges();
 	msaa.DiscardChanges();
 	highResolutionAssets.DiscardChanges();
 	framePacing.DiscardChanges();
@@ -160,15 +130,12 @@ void CMenuPowerPCOptions::RestoreAndHide()
 
 void CMenuPowerPCOptions::SaveAndPopMenu()
 {
-	const float oldRenderScale = EngFuncs::GetCvarFloat( "vid_scale" );
 	const float oldMSAA = EngFuncs::GetCvarFloat( "gl_msaa_samples" );
 	const float oldHDAssets = EngFuncs::GetCvarFloat( "fs_mount_hd" );
-	const float newRenderScale = g_RenderScaleValues[(int)renderScale.GetCurrentValue()];
 	const float newMSAA = g_MSAAValues[(int)msaa.GetCurrentValue()];
-	const bool needVidRestart = oldRenderScale != newRenderScale || oldMSAA != newMSAA;
+	const bool needVidRestart = oldMSAA != newMSAA;
 	const bool needFSRescan = oldHDAssets != highResolutionAssets.CvarValue();
 
-	renderScale.WriteCvar();
 	msaa.WriteCvar();
 	highResolutionAssets.WriteCvar();
 	framePacing.WriteCvar();
@@ -190,23 +157,13 @@ void CMenuPowerPCOptions::SaveAndPopMenu()
 
 void CMenuPowerPCOptions::_Init()
 {
-	static CStringArrayModel renderScaleModel( g_RenderScaleNames, V_ARRAYSIZE( g_RenderScaleNames ) );
 	static CStringArrayModel msaaModel( g_MSAANames, V_ARRAYSIZE( g_MSAANames ) );
 
 	banner.SetPicture( ART_BANNER );
 
-	renderScale.szName = L( "Render scale" );
-	renderScale.Setup( &renderScaleModel );
-	renderScale.SetRect( 360, 250, 280, 32 );
-	renderScale.SetCharSize( QM_SMALLFONT );
-	renderScale.iFlags |= QMF_NOTIFY;
-	renderScale.szStatusText = L( "Internal rendering resolution; restarts video when changed." );
-	renderScale.onCvarGet = VoidCb( &CMenuPowerPCOptions::GetRenderScale );
-	renderScale.onCvarWrite = VoidCb( &CMenuPowerPCOptions::WriteRenderScale );
-
 	msaa.szName = L( "Anti-aliasing" );
 	msaa.Setup( &msaaModel );
-	msaa.SetRect( 360, 310, 280, 32 );
+	msaa.SetRect( 360, 250, 280, 32 );
 	msaa.SetCharSize( QM_SMALLFONT );
 	msaa.iFlags |= QMF_NOTIFY;
 	msaa.szStatusText = L( "Multisampling; restarts video when changed." );
@@ -214,28 +171,26 @@ void CMenuPowerPCOptions::_Init()
 	msaa.onCvarWrite = VoidCb( &CMenuPowerPCOptions::WriteMSAA );
 
 	highResolutionAssets.SetNameAndStatus( L( "Use high-resolution assets" ), L( "Mount the current game's HD pack folder when available" ) );
-	highResolutionAssets.SetCoord( 360, 370 );
+	highResolutionAssets.SetCoord( 360, 310 );
 
 	framePacing.SetNameAndStatus( L( "Frame pacing (glFinish)" ), L( "Can reduce stutter on some older GPUs, but may lower framerate" ) );
-	framePacing.SetCoord( 360, 420 );
+	framePacing.SetCoord( 360, 360 );
 
 	dynamicLights.SetNameAndStatus( L( "Dynamic lights" ), L( "Enable dynamic lighting effects such as explosions and muzzle flashes" ) );
-	dynamicLights.SetCoord( 360, 470 );
+	dynamicLights.SetCoord( 360, 410 );
 
 	shadows.SetNameAndStatus( L( "Simple blob shadows" ), L( "Enable projected character shadows. Cheap, but not especially pretty." ) );
-	shadows.SetCoord( 360, 520 );
+	shadows.SetCoord( 360, 460 );
 
 	AddItem( banner );
 	AddButton( L( "Done" ), nullptr, PC_DONE, VoidCb( &CMenuPowerPCOptions::SaveAndPopMenu ) );
 	AddButton( L( "GameUI_Cancel" ), nullptr, PC_CANCEL, VoidCb( &CMenuPowerPCOptions::RestoreAndHide ) );
-	AddItem( renderScale );
 	AddItem( msaa );
 	AddItem( highResolutionAssets );
 	AddItem( framePacing );
 	AddItem( dynamicLights );
 	AddItem( shadows );
 
-	renderScale.LinkCvar( "vid_scale", CMenuEditable::CVAR_VALUE );
 	msaa.LinkCvar( "gl_msaa_samples", CMenuEditable::CVAR_VALUE );
 	highResolutionAssets.LinkCvar( "fs_mount_hd" );
 	framePacing.LinkCvar( "gl_finish" );
@@ -249,7 +204,6 @@ void CMenuPowerPCOptions::Reload()
 
 	bool gl_active = !strnicmp( EngFuncs::GetCvarString( "r_refdll_loaded" ), "gl", 2 );
 
-	renderScale.UpdateCvar( true );
 	msaa.UpdateCvar( true );
 	highResolutionAssets.UpdateCvar( true );
 	framePacing.UpdateCvar( true );

@@ -764,7 +764,11 @@ void CBaseFont::SaveToCache( const char *filename, charRange_t *range, size_t ra
 
 
 			ch.ch = range[i].Character( j );
-			GetCharABCWidths( ch.ch, ch.a, ch.b, ch.c );
+			int a, b, c;
+			GetCharABCWidths( ch.ch, a, b, c );
+			ch.a = a;
+			ch.b = b;
+			ch.c = c;
 			LittleLongSW( ch.a );
 			LittleLongSW( ch.b );
 			LittleLongSW( ch.c );

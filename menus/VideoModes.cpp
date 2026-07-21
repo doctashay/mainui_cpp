@@ -26,8 +26,43 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "SpinControl.h"
 #include "utlvector.h"
 #include "StringArrayModel.h"
+#include <math.h>
 
 #define ART_BANNER		"gfx/shell/head_vidmodes"
+
+static const char *g_RenderScaleNames[] =
+{
+	L( "100% (Native)" ),
+	L( "75%" ),
+	L( "67%" ),
+	L( "50%" ),
+};
+
+static const float g_RenderScaleValues[] =
+{
+	1.0f,
+	4.0f / 3.0f,
+	1.5f,
+	2.0f,
+};
+
+static int FindNearestRenderScale( float value )
+{
+	int best = 0;
+	float bestDelta = fabs( value - g_RenderScaleValues[0] );
+
+	for( int i = 1; i < V_ARRAYSIZE( g_RenderScaleValues ); ++i )
+	{
+		const float delta = fabs( value - g_RenderScaleValues[i] );
+		if( delta < bestDelta )
+		{
+			best = i;
+			bestDelta = delta;
+		}
+	}
+
+	return best;
+}
 
 // TODO:
 // - Get rid of vid mode strings, always compare the Width X Height of the window
@@ -112,6 +147,8 @@ public:
 
 	void GetRendererConfig();
 	void WriteRendererConfig();
+	void GetRenderScale();
+	void WriteRenderScale();
 
 	CMenuCheckBox	vsync;
 
@@ -123,11 +160,13 @@ public:
 	CMenuRenderersModel renderersModel;
 	CMenuSpinControl renderers;
 	CMenuSpinControl windowMode;
+	CMenuSpinControl renderScale;
 
 	int prevMode;
 	int prevModeX;
 	int prevModeY;
 	int prevFullscreen;
+	float prevRenderScale;
 	float testModeTimer;
 	char testModeMsg[256];
 };
@@ -201,18 +240,42 @@ void CMenuVidModes::WriteRendererConfig()
 	EngFuncs::CvarSetString( "r_refdll", renderersModel.GetShortName( i ));
 }
 
+void CMenuVidModes::GetRenderScale()
+{
+	renderScale.SetOriginalValue( FindNearestRenderScale( EngFuncs::GetCvarFloat( "vid_scale" )) );
+}
+
+void CMenuVidModes::WriteRenderScale()
+{
+	EngFuncs::CvarSetValue( "vid_scale", g_RenderScaleValues[(int)renderScale.GetCurrentValue()] );
+}
+
 void CMenuVidModes::GetConfig()
 {
 	float fullscreen = EngFuncs::GetCvarFloat( "fullscreen" );
 	fullscreen = bound( 0, fullscreen, 2 ); // windowed, fullscreen, borderless
 
-	float vid_mode = EngFuncs::GetCvarFloat( "vid_mode" );
-	vid_mode = bound( 0, vid_mode, vidListModel.GetRows( ));
+	int vid_mode = bound( 0, (int)EngFuncs::GetCvarFloat( "vid_mode" ), vidListModel.GetRows( ) - 1 );
+	const int currentWidth = EngFuncs::GetCvarFloat( "width" );
+	const int currentHeight = EngFuncs::GetCvarFloat( "height" );
+
+	// vid_mode is only a saved list index. Match the mode the backend actually chose.
+	for( int i = 0; i < vidListModel.GetRows(); ++i )
+	{
+		int width, height;
+		if( sscanf( vidListModel.GetText( i ), "%dx%d", &width, &height ) == 2 &&
+			width == currentWidth && height == currentHeight )
+		{
+			vid_mode = i;
+			break;
+		}
+	}
 
 	windowMode.SetCurrentValue( fullscreen );
 	vidList.SetCurrentIndex( vid_mode );
 
 	renderers.UpdateCvar( true );
+	renderScale.UpdateCvar( true );
 	vsync.UpdateCvar( true );
 
 	ApplyChanges();
@@ -244,6 +307,8 @@ void CMenuVidModes::SetConfig( )
 	int  currentModeIndex = vidList.GetCurrentIndex();
 	bool isVidModeChanged = prevMode != currentModeIndex;
 	bool isWindowedModeChanged = prevFullscreen != currentWindowModeIndex;
+	const float newRenderScale = g_RenderScaleValues[(int)renderScale.GetCurrentValue()];
+	const bool isRenderScaleChanged = EngFuncs::GetCvarFloat( "vid_scale" ) != newRenderScale;
 
 	/*
 	checking windowed mode first because it'll be checked next in
@@ -264,7 +329,9 @@ void CMenuVidModes::SetConfig( )
 		testModeTimer = gpGlobals->time + 10.0f; // ten seconds should be enough
 	}
 
+	renderers.WriteCvar();
 	vsync.WriteCvar();
+	renderScale.WriteCvar();
 
 	if( isWindowedModeChanged )
 		EngFuncs::CvarSetValue( "fullscreen", currentWindowModeIndex );
@@ -275,6 +342,10 @@ void CMenuVidModes::SetConfig( )
 		EngFuncs::CvarSetValue( "vid_mode", currentModeIndex );
 		vidList.SetCurrentIndex( currentModeIndex );
 	}
+	else if( isRenderScaleChanged )
+	{
+		SetMode( currentModeIndex );
+	}
 
 	if( !testMode )
 		Hide();
@@ -282,10 +353,11 @@ void CMenuVidModes::SetConfig( )
 
 void CMenuVidModes::FinalizeChanges()
 {
-	prevMode = EngFuncs::GetCvarFloat( "vid_mode" );
+	prevMode = vidList.GetCurrentIndex();
 	prevFullscreen = EngFuncs::GetCvarFloat( "fullscreen" );
 	prevModeX = EngFuncs::GetCvarFloat( "width" );
 	prevModeY = EngFuncs::GetCvarFloat( "height" );
+	prevRenderScale = EngFuncs::GetCvarFloat( "vid_scale" );
 }
 
 void CMenuVidModes::ApplyChanges()
@@ -299,6 +371,7 @@ void CMenuVidModes::ApplyChanges()
 void CMenuVidModes::RevertChanges()
 {
 	bool fullscreenChanged = false;
+	EngFuncs::CvarSetValue( "vid_scale", prevRenderScale );
 
 	// if we switched FROM fullscreen TO windowed, then we must get rid of fullscreen mode
 	// so we can easily change the window size, without jerking display mode
@@ -346,6 +419,7 @@ void CMenuVidModes::_Init( void )
 		L( "Borderless" ),
 	};
 	static CStringArrayModel windowModeModel( windowModeStr, V_ARRAYSIZE( windowModeStr ));
+	static CStringArrayModel renderScaleModel( g_RenderScaleNames, V_ARRAYSIZE( g_RenderScaleNames ));
 
 	banner.SetPicture( ART_BANNER );
 
@@ -369,7 +443,6 @@ void CMenuVidModes::_Init( void )
 	renderers.SetCharSize( QM_SMALLFONT );
 	renderers.onCvarGet = VoidCb( &CMenuVidModes::GetRendererConfig );
 	renderers.onCvarWrite = VoidCb( &CMenuVidModes::WriteRendererConfig );
-	renderers.bUpdateImmediately = true;
 
 	windowMode.szName = L( "Window mode" );
 	windowMode.Setup( &windowModeModel );
@@ -383,15 +456,25 @@ void CMenuVidModes::_Init( void )
 		parent->vidList.SetInactive( parent->windowMode.GetCurrentValue( ) == 2 );
 	});
 
+	renderScale.szName = L( "Render scale" );
+	renderScale.Setup( &renderScaleModel );
+	renderScale.SetRect( 80, 620, 250, 32 );
+	renderScale.SetCharSize( QM_SMALLFONT );
+	renderScale.szStatusText = L( "Lower the internal resolution while keeping the selected display mode." );
+	renderScale.onCvarGet = VoidCb( &CMenuVidModes::GetRenderScale );
+	renderScale.onCvarWrite = VoidCb( &CMenuVidModes::WriteRenderScale );
+
 	AddItem( banner );
 	AddButton( L( "GameUI_Apply" ), nullptr, PC_OK, VoidCb( &CMenuVidModes::SetConfig ) );
 	AddButton( L( "GameUI_Cancel" ), nullptr, PC_CANCEL, VoidCb( &CMenuVidModes::Hide ) );
 	AddItem( renderers );
 	AddItem( windowMode );
+	AddItem( renderScale );
 	AddItem( vsync );
 	AddItem( vidList );
 
 	renderers.LinkCvar( "r_refdll", CMenuEditable::CVAR_STRING );
+	renderScale.LinkCvar( "vid_scale", CMenuEditable::CVAR_VALUE );
 }
 
 void CMenuVidModes::Reload()

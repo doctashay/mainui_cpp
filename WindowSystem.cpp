@@ -18,6 +18,7 @@ GNU General Public License for more details.
 #include "BaseWindow.h"
 #include "con_nprint.h"
 
+
 void CWindowStack::VidInit( bool calledOnce )
 {
 	// now recalc all the menus in stack
@@ -270,7 +271,7 @@ void CWindowStack::Remove( CMenuBaseWindow *menu )
 
 	if( idx == stack.InvalidIndex() )
 	{
-		Con_DPrintf( "CWindowStack::Remove: can't remove not opened window" );
+		Con_DPrintf( "CWindowStack::Remove: can't remove not opened window\n" );
 	}
 
 	if( this == &uiStatic.menu ) // hack!

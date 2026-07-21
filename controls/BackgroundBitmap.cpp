@@ -335,16 +335,28 @@ void CMenuBackgroundBitmap::UpdatePreference()
 			s_state = DRAW_COLOR;
 	}
 
+	// Enable logo.avi only for WON background, disable otherwise
+	if( s_state == DRAW_WON )
+		s_bEnableLogoMovie = EngFuncs::FileExists( "media/logo.avi", true );
+	else
+		s_bEnableLogoMovie = false;
+
 	ClearBits( ui_prefer_won_background->flags, FCVAR_CHANGED );
 }
 
 void CMenuBackgroundBitmap::LoadBackground()
 {
+	s_SteamBackground.RemoveAll();
+	s_SteamBackgroundImageSize = Size();
+	memset( &s_WONBackground, 0, sizeof( s_WONBackground ));
 	s_bEnableLogoMovie = false;
 	s_bGameHasSteamBackground = false;
 	s_bGameHasWONBackground = false;
 
-	if( uiStatic.lowmemory )
+	// XASH_LOW_MEMORY reduces engine limits on Classic Mac OS, but it must not
+	// also turn the menu background off.  The Half-Life 800x600 tiled backdrop
+	// is a bounded UI allocation and is still usable on the low-memory target.
+	if( uiStatic.lowmemory && !XASH_MACOS9 )
 		return;
 
 	if( LoadSteamBackground( true ))
@@ -362,11 +374,6 @@ void CMenuBackgroundBitmap::LoadBackground()
 	}
 	else if( LoadWONBackground( false ))
 		Con_DPrintf( "%s: found %s background in %s directory\n", __func__, "won", "game" );
-
-	// Only use a logo movie when the active game provides one itself.
-	// Falling back to the base valve logo overlays Half-Life branding onto mods
-	// like Counter-Strike that already have their own menu art.
-	s_bEnableLogoMovie = EngFuncs::FileExists( "media/logo.avi", true );
 
 	UpdatePreference();
 }
