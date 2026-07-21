@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #include "extdll_menu.h"
 #include "BaseMenu.h"
+
 #include "PicButton.h"
 #include "keydefs.h"
 #include "Utils.h"
@@ -1031,10 +1032,8 @@ int UI_VidInit( void )
 		return 0;
 	}
 
-	if( !calledOnce )
-	{
-		UI_Precache();
-	}
+	// Video restart may replace the renderer and invalidate every image handle.
+	UI_Precache();
 
 	// don't allow screenwidth is slower than 4:3 screens
 	// it's really not intended to use, just for keeping menu working

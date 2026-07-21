@@ -68,7 +68,7 @@ void CFontManager::VidInit( void )
 
 	float scale = uiStatic.scaleY;
 
-	if( !prevScale
+	if( !m_Fonts.Count() || !prevScale
 #ifndef SCALE_FONTS // complete disables font re-rendering
 	|| fabs( scale - prevScale ) > 0.1f
 #endif
