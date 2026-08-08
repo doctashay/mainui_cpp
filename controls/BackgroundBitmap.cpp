@@ -356,8 +356,10 @@ void CMenuBackgroundBitmap::LoadBackground()
 	// XASH_LOW_MEMORY reduces engine limits on Classic Mac OS, but it must not
 	// also turn the menu background off.  The Half-Life 800x600 tiled backdrop
 	// is a bounded UI allocation and is still usable on the low-memory target.
-	if( uiStatic.lowmemory && !XASH_MACOS9 )
+#if !XASH_MACOS9
+	if( uiStatic.lowmemory )
 		return;
+#endif
 
 	if( LoadSteamBackground( true ))
 	{
