@@ -234,6 +234,9 @@
     <ClCompile Include="..\menus\Zoo.cpp">
       <Filter>Исходные файлы\menus</Filter>
     </ClCompile>
+    <ClCompile Include="..\menus\PowerPCOptions.cpp">
+      <Filter>Исходные файлы\menus</Filter>
+    </ClCompile>
     <ClCompile Include="..\menus\PlayerSetup.cpp">
       <Filter>Исходные файлы\menus</Filter>
     </ClCompile>

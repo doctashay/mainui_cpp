@@ -198,6 +198,7 @@
     <ClCompile Include="..\menus\Main.cpp" />
     <ClCompile Include="..\menus\Multiplayer.cpp" />
     <ClCompile Include="..\menus\NewGame.cpp" />
+    <ClCompile Include="..\menus\PowerPCOptions.cpp" />
     <ClCompile Include="..\menus\PlayerIntroduceDialog.cpp" />
     <ClCompile Include="..\menus\PlayerSetup.cpp" />
     <ClCompile Include="..\menus\SaveLoad.cpp" />

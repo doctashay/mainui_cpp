@@ -79,7 +79,7 @@ bool CMenuBaseWindow::IsVisible() const
 
 void CMenuBaseWindow::SaveAndPopMenu()
 {
-	EngFuncs::ClientCmd( false, "host_writeconfig\n" );
+	EngFuncs::ClientCmd( false, "host_writefullconfig\n" );
 	Hide();
 }
 

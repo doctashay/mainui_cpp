@@ -18,6 +18,7 @@ GNU General Public License for more details.
 #include "BaseWindow.h"
 #include "con_nprint.h"
 
+
 void CWindowStack::VidInit( bool calledOnce )
 {
 	// now recalc all the menus in stack
@@ -251,6 +252,10 @@ void CWindowStack::Add( CMenuBaseWindow *menu )
 	active = stack.AddToTail( menu );
 	ClearBits( menu->iFlags, QMF_CLOSING );
 
+	// Newly activated windows need an immediate mouse-move update so the
+	// item under the current cursor gets mouse focus before the first click.
+	menu->MouseMove( uiStatic.cursorX, uiStatic.cursorY );
+
 	if( this == &uiStatic.menu ) // hack!
 	{
 		uiStatic.firstDraw = true;
@@ -266,7 +271,7 @@ void CWindowStack::Remove( CMenuBaseWindow *menu )
 
 	if( idx == stack.InvalidIndex() )
 	{
-		Con_DPrintf( "CWindowStack::Remove: can't remove not opened window" );
+		Con_DPrintf( "CWindowStack::Remove: can't remove not opened window\n" );
 	}
 
 	if( this == &uiStatic.menu ) // hack!
@@ -342,4 +347,3 @@ void CWindowStack::MouseEvent( int x, int y )
 {
 	if( Current() ) Current()->MouseMove( x, y );
 }
-

@@ -91,6 +91,7 @@ Then you can use another oneliner to query all variables:
 #undef XASH_PSVITA
 #undef XASH_WASI
 #undef XASH_WASM
+#undef XASH_S390X
 
 //================================================================
 //
@@ -103,6 +104,9 @@ Then you can use another oneliner to query all variables:
 	#define XASH_DOS4GW 1
 #elif defined __psp__
 	#define XASH_PSP 1
+#elif defined XASH_MACOS9
+	#define XASH_POSIX 1
+	#define XASH_APPLE 1
 #else // POSIX compatible
 	#define XASH_POSIX 1
 	#if defined __linux__
@@ -257,6 +261,9 @@ Then you can use another oneliner to query all variables:
 		#define XASH_64BIT 1
 	#endif
 	#define XASH_WASM 1
+#elif defined __s390x__
+	#define XASH_S390X 1
+	#define XASH_64BIT 1
 #else
 	#error "Place your architecture name here! If this is a mistake, try to fix conditions above and report a bug"
 #endif

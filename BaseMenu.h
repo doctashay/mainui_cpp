@@ -32,7 +32,7 @@ GNU General Public License for more details.
 
 #define MAX_HINT_TEXT		512
 
-// menu buttons default dims
+// menu buttons dims
 #define UI_BUTTONS_WIDTH  250 // ( 156 / 640 ) * 1024
 #define UI_BUTTONS_HEIGHT 42  // ( 26 / 480 ) * 768
 
@@ -291,6 +291,7 @@ void UI_Audio_Menu( void );
 void UI_Video_Menu( void );
 void UI_VidOptions_Menu( void );
 void UI_VidModes_Menu( void );
+void UI_PowerPCOptions_Menu( void );
 void UI_CustomGame_Menu( void );
 void UI_Credits_Menu( void );
 void UI_Touch_Menu( void );

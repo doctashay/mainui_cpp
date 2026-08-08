@@ -93,6 +93,38 @@ static const byte Enby[] = {
 	0x2C, 0x2C, 0x2C,
 };
 
+static qboolean UI_IsCounterStrikeFamily( void )
+{
+	return !stricmp( gMenu.m_gameinfo.gamefolder, "cstrike" ) || !stricmp( gMenu.m_gameinfo.gamefolder, "czero" );
+}
+
+static const char *UI_GetDefaultCSPlayerModel( void )
+{
+	static const char *fallbacks[] =
+	{
+		"urban",
+		"gign",
+		"gsg9",
+		"sas",
+		"terror",
+		"leet",
+		"arctic",
+		"guerilla",
+		"vip",
+	};
+
+	static char path[256];
+
+	for( int i = 0; i < V_ARRAYSIZE( fallbacks ); ++i )
+	{
+		snprintf( path, sizeof( path ), "models/player/%s/%s.mdl", fallbacks[i], fallbacks[i] );
+		if( EngFuncs::FileExists( path ) )
+			return fallbacks[i];
+	}
+
+	return "urban";
+}
+
 #define FLAG_L( str, x ) str, x, sizeof( x ) / 3
 #define FLAG( x ) FLAG_L( #x, x )
 
@@ -359,6 +391,8 @@ void CMenuPlayerSetup::UpdateModel()
 {
 	char image[256];
 	const char *mdl = model.GetCurrentString();
+	const char *modelName = mdl;
+	const char *preview = mdl;
 
 	// seems we DON'T have this model locally
 	// just force display string and do nothing
@@ -368,15 +402,18 @@ void CMenuPlayerSetup::UpdateModel()
 		return;
 	}
 
-	snprintf( image, sizeof( image ), "models/player/%s/%s.bmp", mdl, mdl );
+	if( UI_IsCounterStrikeFamily() && !strcmp( mdl, "player" ))
+	{
+		preview = UI_GetDefaultCSPlayerModel();
+		modelName = preview;
+	}
+
+	snprintf( image, sizeof( image ), "models/player/%s/%s.bmp", preview, preview );
 	view.hPlayerImage = EngFuncs::PIC_Load( image, PIC_KEEP_SOURCE );
 	ApplyColorToImagePreview();
 
-	EngFuncs::CvarSetString( "model", mdl );
-	if( !strcmp( mdl, "player" ))
-		strcpy( image, "models/player.mdl" );
-	else
-		snprintf( image, sizeof( image ), "models/player/%s/%s.mdl", mdl, mdl );
+	EngFuncs::CvarSetString( "model", modelName );
+	snprintf( image, sizeof( image ), "models/player/%s/%s.mdl", preview, preview );
 
 	if( view.ent )
 		EngFuncs::SetModel( view.ent, image );
