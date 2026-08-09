@@ -24,9 +24,10 @@ def options(opt):
 
 def configure(conf):
 	conf.load('fwgslib cxx11')
-	conf.env.append_unique('DEFINES', 'STDINT_H=<cstdint>')
+	has_cxx11 = conf.check_std('cxx11')
+	conf.env.append_unique('DEFINES', 'STDINT_H=<%s>' % ('cstdint' if has_cxx11 else 'stdint.h'))
 
-	if not conf.check_std('cxx11'):
+	if not has_cxx11:
 		conf.define('MY_COMPILER_SUCKS', 1)
 
 	if conf.env.DEST_OS in ['android', 'darwin', 'nswitch', 'psvita', 'emscripten'] or conf.env.MAGX:

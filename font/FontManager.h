@@ -71,7 +71,7 @@ public:
 	int GetEllipsisWide( HFont font ); // cached wide of "..."
 
 	bool FindFontDataFile( const char *name, int tall, int weight, int flags, char *dataFile, size_t dataFileChars );
-	unsigned char *LoadFontDataFile( const char *virtualpath, int *length = nullptr );
+	unsigned char *LoadFontDataFile( const char *virtualpath, int *length = NULL );
 private:
 	int  GetCharacterWidth( HFont font, int ch );
 	int  GetTextWide( HFont font, const char *text, int size = -1 );

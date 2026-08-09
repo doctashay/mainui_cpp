@@ -179,7 +179,12 @@ struct filterMap_t
 {
 	char name[64];
 
-	filterMap_t( ): filterMap_t( "" ) {}
+	filterMap_t( )
+	{
+		count = 0;
+		Q_strncpy( name, "", sizeof( name ) );
+		UpdateDisplay( );
+	}
 
 	filterMap_t( const filterMap_t &obj )
 	{
